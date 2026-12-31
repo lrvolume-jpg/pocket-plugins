@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -47,5 +51,5 @@ jobs:
           ditto -c -k --keepParent "out/Pocket Plugins" PocketPlugins-Mac.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: PocketPlugins-Mac
+          name: PocketPlugins-Mac-${{ matrix.os }}
           path: PocketPlugins-Mac.zip
