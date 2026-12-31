@@ -1,0 +1,21 @@
+INSTALL
+
+1. Right-click Install.command, choose Open, then Open again.
+2. When it says Done, quit and reopen Logic.
+3. On a track, click an empty Audio FX slot: Audio Units > Pocket Audio.
+
+ORDER IN LOGIC
+
+Lead vocal track
+  1. PocketTune     set key and scale, press Modern, set Polish to 0
+  2. PocketMix      Side Chain: the beat. Press Radio
+  3. PocketDouble   add as Mono > Stereo on a mono track. Press Wide
+
+Ad-lib track
+  1. PocketTune     same key and scale. Tighten, Polish and Echo at 0
+  2. PocketAdlib    add as Mono > Stereo. Side Chain: the lead vocal. Press Behind
+
+Stereo Out
+  1. PocketMaster   last of all. Press Listen, play the hook for 20 seconds
+
+

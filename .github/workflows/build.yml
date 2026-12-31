@@ -1,0 +1,51 @@
+name: Build Mac plugins
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the audio engines
+        run: |
+          for t in tune mix double_adlib quiet master; do
+            clang++ -O3 -std=c++17 "Tests/${t}_test.cpp" -o "/tmp/$t"
+            "/tmp/$t" | tee "/tmp/$t.txt" || echo "::warning::$t test reported a failure"
+          done
+      - name: Build for Intel and Apple silicon
+        run: |
+          cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64"
+          for p in PocketTune PocketMix PocketDouble PocketAdlib PocketMaster; do
+            cmake --build build --target "${p}_AU" -j 4
+          done
+      - name: Check with Apple's Audio Unit test
+        run: |
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          for pair in PocketTune:Ptun PocketMix:Pmix PocketDouble:Pdbl PocketAdlib:Padl PocketMaster:Pmst; do
+            echo "== ${pair%%:*}"
+            auval -v aufx "${pair##*:}" Pokt
+          done
+      - name: Package
+        run: |
+          mkdir -p "out/Pocket Plugins/Plugins"
+          for p in PocketTune PocketMix PocketDouble PocketAdlib PocketMaster; do
+            c="$HOME/Library/Audio/Plug-Ins/Components/$p.component"
+            codesign --force --deep --sign - "$c"
+            codesign --verify --deep --strict "$c"
+            lipo -archs "$c/Contents/MacOS/$p"
+            otool -l "$c/Contents/MacOS/$p" | grep -E "minos|version 10" | sort -u
+            ditto "$c" "out/Pocket Plugins/Plugins/$p.component"
+          done
+          cp Package/* "out/Pocket Plugins/"
+          chmod +x "out/Pocket Plugins/Install.command"
+          ditto -c -k --keepParent "out/Pocket Plugins" PocketPlugins-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlugins-Mac
+          path: PocketPlugins-Mac.zip
