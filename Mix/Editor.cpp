@@ -9,11 +9,11 @@ namespace
 struct Spectrum : Component, Timer
 {
     static constexpr int order = 12, size = 1 << order, points = 160;
-    PocketMix& proc; dsp::FFT fft { order }; dsp::WindowingFunction<float> window { (size_t) size, dsp::WindowingFunction<float>::hann };
+    FireballMix& proc; dsp::FFT fft { order }; dsp::WindowingFunction<float> window { (size_t) size, dsp::WindowingFunction<float>::hann };
     std::array<std::vector<float>, 2> hist { std::vector<float> ((size_t) size), std::vector<float> ((size_t) size) }; std::vector<float> work = std::vector<float> ((size_t) size * 2);
     std::array<std::array<float, points>, 2> level {}; int pos = 0;
 
-    explicit Spectrum (PocketMix& p) : proc (p) { for (auto& l : level) l.fill (-90); startTimerHz (30); setOpaque (true); }
+    explicit Spectrum (FireballMix& p) : proc (p) { for (auto& l : level) l.fill (-90); startTimerHz (30); setOpaque (true); }
     static float freq (float x) { return 80.0f * std::pow (200.0f, x); } // 80 Hz to 16 kHz
 
     void timerCallback() override
@@ -81,9 +81,9 @@ struct Spectrum : Component, Timer
 
 } // namespace
 
-struct PocketEditor : AudioProcessorEditor, Ticker
+struct FireEditor : AudioProcessorEditor, Ticker
 {
-    PocketMix& proc; Look look; Spectrum view; TooltipWindow tips { this };
+    FireballMix& proc; Look look; Spectrum view; TooltipWindow tips { this };
     Knob crisp  { proc.params, "crisp", "Crisp", "%", "Clears mud, adds presence and air." };
     Knob soften { proc.params, "soften", "Soften S", "%", "Tames sharp S and T sounds that Crisp brings out." };
     Knob steady { proc.params, "steady", "Steady", "%", "Evens out loud and quiet words, for a radio level." };
@@ -92,42 +92,27 @@ struct PocketEditor : AudioProcessorEditor, Ticker
     Knob place  { proc.params, "place", "Placement", "dB", "Left sits back in the beat, right stands in front." };
     TextButton soft { "Natural" }, radio { "Radio" }, front { "Up front" };
 
-    explicit PocketEditor (PocketMix& p) : AudioProcessorEditor (p), proc (p), view (p)
+    Genre genre { proc.params, { { { "crisp", 60 }, { "soften", 60 }, { "steady", 80 }, { "space", 8 }, { "blend", 75 }, { "place", 1.5f } }, { { "crisp", 55 }, { "soften", 50 }, { "steady", 65 }, { "space", 22 }, { "blend", 65 }, { "place", 0.5f } }, { { "crisp", 65 }, { "soften", 60 }, { "steady", 75 }, { "space", 28 }, { "blend", 80 }, { "place", 1 } } } };
+    explicit FireEditor (FireballMix& p) : AudioProcessorEditor (p), proc (p), view (p)
     {
         setLookAndFeel (&look);
         for (Component* c : std::initializer_list<Component*> { &view, &crisp, &soften, &steady, &space, &blend, &place, &soft, &radio, &front }) addAndMakeVisible (c);
         soft.onClick  = [this] { style (30, 35, 35, 12, 50, 0); };
         radio.onClick = [this] { style (60, 55, 70, 15, 70, 0.5f); };
         front.onClick = [this] { style (80, 70, 85, 8, 80, 2); };
+        placeGenre (*this, genre);
         setSize (760, 470);
     }
-    ~PocketEditor() override { setLookAndFeel (nullptr); }
+    ~FireEditor() override { setLookAndFeel (nullptr); }
 
     void style (float c, float s, float st, float sp, float b, float pl)
     {
         auto set = [this] (const char* id, float v) { auto* q = proc.params.getParameter (id); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (v)); q->endChangeGesture(); };
         set ("crisp", c); set ("soften", s); set ("steady", st); set ("space", sp); set ("blend", b); set ("place", pl);
     }
-    void paint (Graphics& g) override
-    {
-        g.fillAll (paper);
-        g.setColour (ink); g.setFont (face (22, true)); g.drawText ("PocketMix", 20, 12, 200, 32, Justification::centredLeft);
-        const char* t[] { "Tone", "Body", "Fit with the beat" };
-        for (int i = 0; i < 3; ++i)
-        {
-            const int x = 20 + i * 246;
-            g.setColour (ink); g.setFont (face (16, true)); g.drawText (t[i], x, 268, 200, 28, Justification::centredLeft);
-            if (i > 0) { g.setColour (faint); g.fillRect (x - 14, 268, 1, 182); }
-        }
-    }
-    void resized() override
-    {
-        front.setBounds (658, 14, 82, 28); radio.setBounds (570, 14, 82, 28); soft.setBounds (482, 14, 82, 28);
-        view.setBounds (0, 56, 760, 196);
-        Knob* k[] { &crisp, &soften, &steady, &space, &blend, &place };
-        for (int i = 0; i < 6; ++i) k[i]->setBounds (20 + (i / 2) * 246 + (i % 2) * 114, 312, 108, 138);
-    }
+    void paint (Graphics& g) override { paintFrame (g, "FireballMix", { "Tone", "Body", "Fit with the beat" }); }
+    void resized() override { ui::place (view, { &soft, &radio, &front }, { &crisp, &soften, &steady, &space, &blend, &place }); }
     void tick() override { view.timerCallback(); }
 };
 
-AudioProcessorEditor* PocketMix::createEditor() { return new PocketEditor (*this); }
+AudioProcessorEditor* FireballMix::createEditor() { return new FireEditor (*this); }

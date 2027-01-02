@@ -1,4 +1,4 @@
-// Measures PocketMaster on a made-up song. Build: c++ -O3 -std=c++17 master_test.cpp
+// Measures FireballMaster on a made-up song. Build: c++ -O3 -std=c++17 master_test.cpp
 #include "../Master/Engine.h"
 #include <chrono>
 #include <cstdio>

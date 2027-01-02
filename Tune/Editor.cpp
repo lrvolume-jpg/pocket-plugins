@@ -7,9 +7,9 @@ namespace
 {
 struct PitchView : Component, Timer
 {
-    explicit PitchView (PocketTune& p) : proc (p) { startTimerHz (40); setOpaque (true); }
+    explicit PitchView (FireballTune& p) : proc (p) { startTimerHz (40); setOpaque (true); }
     struct Pt { float sung = 0, tuned = 0; };
-    std::array<Pt, 200> hist {}; int head = 0; float centre = 60; PocketTune& proc;
+    std::array<Pt, 200> hist {}; int head = 0; float centre = 60; FireballTune& proc;
     static String name (int n) { return MidiMessage::getMidiNoteName (n, true, true, 3); } // Logic numbering
 
     void push (float s, float t)
@@ -62,9 +62,9 @@ struct PitchView : Component, Timer
 
 } // namespace
 
-struct PocketEditor : AudioProcessorEditor, Ticker
+struct FireEditor : AudioProcessorEditor, Ticker
 {
-    PocketTune& proc; Look look; PitchView view; TooltipWindow tips { this };
+    FireballTune& proc; Look look; PitchView view; TooltipWindow tips { this };
     Choice key { proc.params, "key", "Key" }, scale { proc.params, "scale", "Scale" }, grid { proc.params, "grid", "Grid" };
     Knob retune  { proc.params, "retune", "Retune time", "ms", "How fast the voice is pulled to the note. 0 is robotic, 100 or more is natural." };
     Knob amount  { proc.params, "amount", "Amount", "%", "How close to the exact note the voice ends up." };
@@ -74,43 +74,31 @@ struct PocketEditor : AudioProcessorEditor, Ticker
     Knob echo    { proc.params, "echo", "Echo", "%", "Echo in time with the song tempo." };
     TextButton natural { "Natural" }, modern { "Modern" }, robot { "Robot" };
 
-    explicit PocketEditor (PocketTune& p) : AudioProcessorEditor (p), proc (p), view (p)
+    Genre genre { proc.params, { { { "retune", 12 }, { "amount", 90 }, { "polish", 0 } }, { { "retune", 30 }, { "amount", 100 }, { "polish", 0 } }, { { "retune", 50 }, { "amount", 90 }, { "polish", 0 } } } };
+    explicit FireEditor (FireballTune& p) : AudioProcessorEditor (p), proc (p), view (p)
     {
         setLookAndFeel (&look);
         for (Component* c : std::initializer_list<Component*> { &view, &key, &scale, &grid, &retune, &amount, &tighten, &feel, &polish, &echo, &natural, &modern, &robot }) addAndMakeVisible (c);
-        natural.onClick = [this] { style (120, 80, 40, 30, 0); };
-        modern.onClick  = [this] { style (20, 100, 70, 55, 10); };
-        robot.onClick   = [this] { style (0, 100, 100, 60, 20); };
+        natural.onClick = [this] { style (120, 80); };
+        modern.onClick  = [this] { style (20, 100); };
+        robot.onClick   = [this] { style (0, 100); };
+        placeGenre (*this, genre);
         setSize (760, 470);
     }
-    ~PocketEditor() override { setLookAndFeel (nullptr); }
+    ~FireEditor() override { setLookAndFeel (nullptr); }
 
-    void style (float r, float a, float t, float p, float e)
+    void style (float r, float a) // only the pitch: everything else stays as it is
     {
         auto set = [this] (const char* id, float v) { auto* q = proc.params.getParameter (id); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (v)); q->endChangeGesture(); };
-        set ("retune", r); set ("amount", a); set ("tighten", t); set ("polish", p); set ("echo", e);
+        set ("retune", r); set ("amount", a);
     }
-    void paint (Graphics& g) override
-    {
-        g.fillAll (paper);
-        g.setColour (ink); g.setFont (face (22, true)); g.drawText ("PocketTune", 20, 12, 200, 32, Justification::centredLeft);
-        const char* t[] { "Pitch", "Timing", "Sound" };
-        for (int i = 0; i < 3; ++i)
-        {
-            const int x = 20 + i * 246;
-            g.setColour (ink); g.setFont (face (16, true)); g.drawText (t[i], x, 268, 80, 28, Justification::centredLeft);
-            if (i > 0) { g.setColour (faint); g.fillRect (x - 14, 268, 1, 182); }
-        }
-    }
+    void paint (Graphics& g) override { paintFrame (g, "FireballTune", { "Pitch", "Timing", "Sound" }); }
     void resized() override
     {
-        robot.setBounds (658, 14, 82, 28); modern.setBounds (570, 14, 82, 28); natural.setBounds (482, 14, 82, 28);
-        view.setBounds (0, 56, 760, 196);
-        key.setBounds (74, 268, 58, 28); scale.setBounds (138, 268, 104, 28); grid.setBounds (372, 268, 116, 28);
-        Knob* k[] { &retune, &amount, &tighten, &feel, &polish, &echo };
-        for (int i = 0; i < 6; ++i) k[i]->setBounds (20 + (i / 2) * 246 + (i % 2) * 114, 312, 108, 138);
+        place (view, { &natural, &modern, &robot }, { &retune, &amount, &tighten, &feel, &polish, &echo });
+        key.setBounds (70, 268, 62, 28); scale.setBounds (138, 268, 108, 28); grid.setBounds (372, 268, 116, 28);
     }
     void tick() override { view.timerCallback(); }
 };
 
-AudioProcessorEditor* PocketTune::createEditor() { return new PocketEditor (*this); }
+AudioProcessorEditor* FireballTune::createEditor() { return new FireEditor (*this); }

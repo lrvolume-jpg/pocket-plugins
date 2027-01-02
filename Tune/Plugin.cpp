@@ -13,24 +13,24 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     choice ("scale", "Scale", { "Chromatic", "Major", "Minor", "Harmonic minor", "Major pentatonic", "Minor pentatonic" }, 0);
     knob ("retune", "Retune time", 0, 200, 25, "ms");
     knob ("amount", "Amount", 0, 100, 100, "%");
-    knob ("tighten", "Tighten", 0, 100, 60, "%");
+    knob ("tighten", "Tighten", 0, 100, 0, "%");
     choice ("grid", "Grid", { "1/4", "1/8", "1/8 triplet", "1/16" }, 1);
     knob ("feel", "Feel", -40, 40, 0, "ms");
-    knob ("polish", "Polish", 0, 100, 40, "%");
+    knob ("polish", "Polish", 0, 100, 0, "%");
     knob ("echo", "Echo", 0, 100, 0, "%");
     return l;
 }
 
-PocketTune::PocketTune()
+FireballTune::FireballTune()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo())),
-      params (*this, nullptr, "PocketTune", layout())
+      params (*this, nullptr, "FireballTune", layout())
 {
     auto g = [this] (const char* id) { return params.getRawParameterValue (id); };
     pKey = g ("key"); pScale = g ("scale"); pRetune = g ("retune"); pAmount = g ("amount"); pTighten = g ("tighten");
     pGrid = g ("grid"); pFeel = g ("feel"); pPolish = g ("polish"); pEcho = g ("echo");
 }
 
-pt::Settings PocketTune::settings() const
+pt::Settings FireballTune::settings() const
 {
     static constexpr double grids[] { 1.0, 0.5, 1.0 / 3.0, 0.25 };
     pt::Settings s;
@@ -40,24 +40,24 @@ pt::Settings PocketTune::settings() const
     return s;
 }
 
-void PocketTune::prepareToPlay (double sr, int)
+void FireballTune::prepareToPlay (double sr, int)
 {
     engine.prepare (sr);
     wantedLatency = pt::Engine::latencyFor (sr, settings().tighten > 0.001f);
     setLatencySamples (wantedLatency);
 }
 
-bool PocketTune::isBusesLayoutSupported (const BusesLayout& l) const
+bool FireballTune::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto in = l.getMainInputChannelSet(), out = l.getMainOutputChannelSet();
     const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
     return (in == mono && (out == mono || out == stereo)) || (in == stereo && out == stereo);
 }
 
-void PocketTune::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)         { run (b, false); }
-void PocketTune::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&) { run (b, true); }
+void FireballTune::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)         { run (b, false); }
+void FireballTune::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&) { run (b, true); }
 
-void PocketTune::run (juce::AudioBuffer<float>& b, bool bypassed)
+void FireballTune::run (juce::AudioBuffer<float>& b, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
     if (getTotalNumInputChannels() == 1 && getTotalNumOutputChannels() == 2)
@@ -85,14 +85,14 @@ void PocketTune::run (juce::AudioBuffer<float>& b, bool bypassed)
     engine.process (b.getArrayOfWritePointers(), getTotalNumOutputChannels(), b.getNumSamples(), s, t);
 }
 
-void PocketTune::getStateInformation (juce::MemoryBlock& m)
+void FireballTune::getStateInformation (juce::MemoryBlock& m)
 {
     if (auto xml = params.copyState().createXml()) copyXmlToBinary (*xml, m);
 }
-void PocketTune::setStateInformation (const void* d, int n)
+void FireballTune::setStateInformation (const void* d, int n)
 {
     if (auto xml = getXmlFromBinary (d, n))
         if (xml->hasTagName (params.state.getType())) params.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PocketTune(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new FireballTune(); }

@@ -4,7 +4,7 @@
 using namespace juce;
 using namespace ui;
 
-struct PocketMaster : PocketBase, Timer
+struct FireballMaster : FireBase, Timer
 {
     pf::Engine engine; double lastPpq = 0; bool wasPlaying = false;
     static constexpr float targets[] { -14, -11, -9 };
@@ -19,7 +19,7 @@ struct PocketMaster : PocketBase, Timer
         for (size_t b = 0; b < pf::kBands; ++b) knob (l, bandId (b).toRawUTF8(), ("Learned " + String (pf::Engine::hz (b)) + " Hz").toRawUTF8(), -3, 3, 0.1f, 0, "dB");
         return l;
     }
-    PocketMaster() : PocketBase ("PocketMaster", nullptr, layout())
+    FireballMaster() : FireBase ("FireballMaster", nullptr, layout())
     { for (size_t b = 0; b < pf::kBands; ++b) bands[b] = params.getRawParameterValue (bandId (b)); startTimerHz (20); }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (pf::Engine::latencyFor (sr)); }
@@ -62,8 +62,8 @@ namespace
 // The song's loudness over the last half minute, with the target as a line and limiting hanging from the top.
 struct Meter : Component, Timer
 {
-    PocketMaster& proc; static constexpr int N = 260; std::array<float, N> loud {}, lim {}; int head = 0; std::function<void()> onTick;
-    explicit Meter (PocketMaster& p) : proc (p) { loud.fill (-90); startTimerHz (10); setOpaque (true); }
+    FireballMaster& proc; static constexpr int N = 260; std::array<float, N> loud {}, lim {}; int head = 0; std::function<void()> onTick;
+    explicit Meter (FireballMaster& p) : proc (p) { loud.fill (-90); startTimerHz (10); setOpaque (true); }
     void timerCallback() override { loud[(size_t) head] = proc.engine.shownNow; lim[(size_t) head] = proc.engine.shownLimitDb; head = (head + 1) % N; if (onTick) onTick(); repaint(); }
     void paint (Graphics& g) override
     {
@@ -82,7 +82,7 @@ struct Meter : Component, Timer
         const String msg = on ? "Listening. Keep the loudest part playing." : ! proc.heard() ? "Press Listen, then play the loudest part of the song." : proc.stale() ? "Target changed. Press Listen again." : String();
         if (msg.isNotEmpty())
         {
-            auto box = Rectangle<float> (380, 44).withCentre ({ b.getCentreX(), H - 46 }); g.setColour (ink.withAlpha (0.92f)); g.fillRoundedRectangle (box, 6);
+            auto box = Rectangle<float> (380, 44).withCentre ({ b.getCentreX(), H - 46 }); g.setColour (night.withAlpha (0.94f)); g.fillRoundedRectangle (box, 6);
             if (on) { g.setColour (tuned); g.fillRect (box.getX() + 12, box.getBottom() - 9, (box.getWidth() - 24) * jlimit (0.0f, 1.0f, proc.engine.progress.load()), 3.0f); }
             g.setColour (Colours::white); g.setFont (face (14)); g.drawText (msg, on ? box.withTrimmedBottom (8) : box, Justification::centred);
         }
@@ -94,12 +94,13 @@ struct Meter : Component, Timer
 };
 struct MasterEditor : AudioProcessorEditor, Ticker
 {
-    PocketMaster& proc; Look look; Meter view; TooltipWindow tips { this };
+    FireballMaster& proc; Look look; Meter view; TooltipWindow tips { this };
     Knob gain { proc.params, "gain", "Loudness", "dB", "Set by Listen. Turn it by hand if you want more or less." }, glue { proc.params, "glue", "Glue", "%", "Gently holds the song together." };
     Knob balance { proc.params, "balance", "Balance", "%", "How much of the learned tone correction to use." }, bright { proc.params, "bright", "Brightness", "dB", "Left is darker, right is brighter." };
     Knob warmth { proc.params, "warmth", "Warmth", "%", "Adds a little body and colour." }, width { proc.params, "width", "Width", "%", "How wide the song is. Bass always stays in the middle." };
     Choice target { proc.params, "target", "Target" }; TextButton listen { "Listen" }, a { "Clean" }, b { "Warm" }, c { "Bright" };
-    explicit MasterEditor (PocketMaster& p) : AudioProcessorEditor (p), proc (p), view (p)
+    Genre genre { proc.params, { { { "glue", 45 }, { "bright", 0 }, { "warmth", 30 }, { "width", 100 } }, { { "glue", 45 }, { "bright", 0.6f }, { "warmth", 20 }, { "width", 105 } }, { { "glue", 35 }, { "bright", 0.5f }, { "warmth", 15 }, { "width", 105 } } } };
+    explicit MasterEditor (FireballMaster& p) : AudioProcessorEditor (p), proc (p), view (p)
     {
         setLookAndFeel (&look);
         for (Component* k : std::initializer_list<Component*> { &view, &gain, &glue, &balance, &bright, &warmth, &width, &target, &listen, &a, &b, &c }) addAndMakeVisible (k);
@@ -107,16 +108,17 @@ struct MasterEditor : AudioProcessorEditor, Ticker
         listen.setTooltip ("Play the loudest part for about 20 seconds. Loudness and balance are set for you.");
         listen.onClick = [this] { proc.engine.listening = ! proc.engine.listening; view.repaint(); };
         view.onTick = [this] { listen.setButtonText (proc.engine.listening ? "Stop" : "Listen"); };
+        placeGenre (*this, genre);
         setSize (760, 470);
     }
     ~MasterEditor() override { setLookAndFeel (nullptr); }
     void style (float g, float br, float w) { auto& q = proc.params; setParam (q, "glue", g); setParam (q, "bright", br); setParam (q, "warmth", w); }
-    void paint (Graphics& g) override { paintFrame (g, "PocketMaster", { "Level", "Tone", "Finish" }); }
-    void resized() override { place (view, { &a, &b, &c }, { &gain, &glue, &balance, &bright, &warmth, &width }); target.setBounds (90, 268, 152, 28); listen.setBounds (330, 14, 120, 28); }
+    void paint (Graphics& g) override { paintFrame (g, "FireballMaster", { "Level", "Tone", "Finish" }); }
+    void resized() override { place (view, { &a, &b, &c }, { &gain, &glue, &balance, &bright, &warmth, &width }); target.setBounds (90, 268, 152, 28); listen.setBounds (356, 14, 112, 28); }
     void tick() override { proc.timerCallback(); static int n = 0; if (++n % 4 == 0) view.timerCallback(); }
     void demo() override { proc.engine.listening = true; }
 };
 } // namespace
 
-AudioProcessorEditor* PocketMaster::createEditor() { return new MasterEditor (*this); }
-AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PocketMaster(); }
+AudioProcessorEditor* FireballMaster::createEditor() { return new MasterEditor (*this); }
+AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new FireballMaster(); }

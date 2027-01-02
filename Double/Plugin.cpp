@@ -4,7 +4,7 @@
 using namespace juce;
 using namespace ui;
 
-struct PocketDouble : PocketBase
+struct FireballDouble : FireBase
 {
     pd::Engine engine;
     static Layout layout()
@@ -13,10 +13,10 @@ struct PocketDouble : PocketBase
         knob (l, "level", "Level", -30, 0, 0.5f, -9, "dB"); knob (l, "width", "Width", 0, 100, 1, 100, "%");
         knob (l, "detune", "Detune", 0, 30, 1, 9, "cents"); knob (l, "timing", "Looseness", 0, 100, 1, 35, "%");
         knob (l, "tone", "Brightness", 0, 100, 1, 45, "%"); knob (l, "soften", "Soften S", 0, 100, 1, 60, "%");
-        choice (l, "voices", "Voices", { "2 voices", "4 voices" }, 0); choice (l, "listen", "Listen", { "Main + doubles", "Doubles only" }, 0);
+        choice (l, "voices", "Voices", { "2 voices", "4 voices" }, 0); choice (l, "listen", "Listen", { "Everything", "Doubles only" }, 0);
         return l;
     }
-    PocketDouble() : PocketBase ("PocketDouble", nullptr, layout()) {}
+    FireballDouble() : FireBase ("FireballDouble", nullptr, layout()) {}
     void prepareEngine (double sr) override { engine.prepare (sr); }
     void reset() override { engine.reset(); }
     void render (float* const* io, int ch, const float*, int n) override
@@ -29,8 +29,8 @@ namespace
 // The stage from above: left to right is panning, top to bottom is how late each double sings.
 struct Stage : Component, Timer
 {
-    PocketDouble& proc; float glow = 0;
-    explicit Stage (PocketDouble& p) : proc (p) { startTimerHz (30); setOpaque (true); }
+    FireballDouble& proc; float glow = 0;
+    explicit Stage (FireballDouble& p) : proc (p) { startTimerHz (30); setOpaque (true); }
     void timerCallback() override { const float l = std::sqrt (jlimit (0.0f, 1.0f, proc.engine.shownLevel.load())); glow += (l - glow) * 0.4f; repaint(); }
     void paint (Graphics& g) override
     {
@@ -55,27 +55,29 @@ struct Stage : Component, Timer
 };
 struct DoubleEditor : AudioProcessorEditor, Ticker
 {
-    PocketDouble& proc; Look look; Stage view; TooltipWindow tips { this };
+    FireballDouble& proc; Look look; Stage view; TooltipWindow tips { this };
     Knob level { proc.params, "level", "Level", "dB", "How loud the doubles are. The main voice never changes." }, width { proc.params, "width", "Width", "%", "How far left and right the doubles stand." };
     Knob detune { proc.params, "detune", "Detune", "cents", "How far off pitch each double sings. Small is natural." }, timing { proc.params, "timing", "Looseness", "%", "How late and how uneven the doubles are, like real extra takes." };
     Knob tone { proc.params, "tone", "Brightness", "%", "Darker doubles hide behind the main voice." }, soften { proc.params, "soften", "Soften S", "%", "Turns down S sounds in the doubles so words don't smear." };
     Choice voices { proc.params, "voices", "Voices" }, listen { proc.params, "listen", "Listen" };
     TextButton a { "Subtle" }, b { "Wide" }, c { "Thick" };
-    explicit DoubleEditor (PocketDouble& p) : AudioProcessorEditor (p), proc (p), view (p)
+    Genre genre { proc.params, { { { "level", -14 }, { "width", 90 }, { "detune", 7 }, { "timing", 25 }, { "tone", 40 }, { "soften", 70 }, { "voices", 0 } }, { { "level", -9 }, { "width", 100 }, { "detune", 9 }, { "timing", 35 }, { "tone", 50 }, { "soften", 60 }, { "voices", 1 } }, { { "level", -11 }, { "width", 100 }, { "detune", 12 }, { "timing", 45 }, { "tone", 50 }, { "soften", 60 }, { "voices", 1 } } } };
+    explicit DoubleEditor (FireballDouble& p) : AudioProcessorEditor (p), proc (p), view (p)
     {
         setLookAndFeel (&look);
         for (Component* k : std::initializer_list<Component*> { &view, &level, &width, &detune, &timing, &tone, &soften, &voices, &listen, &a, &b, &c }) addAndMakeVisible (k);
         a.onClick = [this] { style (-15, 80, 6, 20, 30, 70, 0); }; b.onClick = [this] { style (-9, 100, 9, 35, 45, 60, 0); }; c.onClick = [this] { style (-6, 100, 14, 55, 55, 65, 1); };
+        placeGenre (*this, genre);
         setSize (760, 470);
     }
     ~DoubleEditor() override { setLookAndFeel (nullptr); }
     void style (float l, float w, float d, float t, float br, float s, float v)
     { auto& q = proc.params; setParam (q, "level", l); setParam (q, "width", w); setParam (q, "detune", d); setParam (q, "timing", t); setParam (q, "tone", br); setParam (q, "soften", s); setParam (q, "voices", v); }
-    void paint (Graphics& g) override { paintFrame (g, "PocketDouble", { "Doubles", "Feel", "Tone" }); }
-    void resized() override { place (view, { &a, &b, &c }, { &level, &width, &detune, &timing, &tone, &soften }); voices.setBounds (124, 268, 118, 28); listen.setBounds (310, 14, 156, 28); }
+    void paint (Graphics& g) override { paintFrame (g, "FireballDouble", { "Doubles", "Feel", "Tone" }); }
+    void resized() override { place (view, { &a, &b, &c }, { &level, &width, &detune, &timing, &tone, &soften }); voices.setBounds (124, 268, 118, 28); listen.setBounds (350, 14, 126, 28); }
     void tick() override { view.timerCallback(); }
 };
 } // namespace
 
-AudioProcessorEditor* PocketDouble::createEditor() { return new DoubleEditor (*this); }
-AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PocketDouble(); }
+AudioProcessorEditor* FireballDouble::createEditor() { return new DoubleEditor (*this); }
+AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new FireballDouble(); }

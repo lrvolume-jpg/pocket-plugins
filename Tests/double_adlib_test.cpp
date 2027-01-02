@@ -1,4 +1,4 @@
-// Measures PocketDouble and PocketAdlib. Build: c++ -O3 -std=c++17 double_adlib_test.cpp
+// Measures FireballDouble and FireballAdlib. Build: c++ -O3 -std=c++17 double_adlib_test.cpp
 #include "../Adlib/Engine.h"
 #include "../Double/Engine.h"
 #include <chrono>

@@ -1,5 +1,5 @@
 #pragma once
-// PocketDouble audio engine. The main voice is passed on sample for sample; doubles are only added.
+// FireballDouble audio engine. The main voice is passed on sample for sample; doubles are only added.
 #include "../Common/Dsp.h"
 
 namespace pd

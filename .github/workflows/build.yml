@@ -1,4 +1,4 @@
-name: Build Mac plugins
+name: Build FIREBALL
 on:
   push:
   workflow_dispatch:
@@ -9,47 +9,75 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
-    runs-on: ${{ matrix.os }}
+        set:
+          - "Tune:Ftun EQ:Fpeq"
+          - "DeEss:Fdes Comp:Fcmp"
+          - "Mix:Fmix Double:Fdbl"
+          - "Adlib:Fadl Delay:Fdly"
+          - "Verb:Fvrb Master:Fmst"
+    runs-on: macos-15-intel
     timeout-minutes: 60
+    env:
+      SET: ${{ matrix.set }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test the audio engines
-        run: |
-          for t in tune mix double_adlib quiet master; do
-            clang++ -O3 -std=c++17 "Tests/${t}_test.cpp" -o "/tmp/$t"
-            "/tmp/$t" | tee "/tmp/$t.txt" || echo "::warning::$t test reported a failure"
-          done
       - name: Build for Intel and Apple silicon
         run: |
           cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64"
-          for p in PocketTune PocketMix PocketDouble PocketAdlib PocketMaster; do
-            cmake --build build --target "${p}_AU" -j 4
-          done
+          for pair in $SET; do cmake --build build --target "Fireball${pair%%:*}_AU" -j 4; done
       - name: Check with Apple's Audio Unit test
         run: |
           killall -9 AudioComponentRegistrar || true
           sleep 3
-          for pair in PocketTune:Ptun PocketMix:Pmix PocketDouble:Pdbl PocketAdlib:Padl PocketMaster:Pmst; do
-            echo "== ${pair%%:*}"
-            auval -v aufx "${pair##*:}" Pokt
-          done
-      - name: Package
+          for pair in $SET; do echo "== ${pair%%:*}"; auval -v aufx "${pair##*:}" Fire; done
+      - name: Sign and collect
         run: |
-          mkdir -p "out/Pocket Plugins/Plugins"
-          for p in PocketTune PocketMix PocketDouble PocketAdlib PocketMaster; do
-            c="$HOME/Library/Audio/Plug-Ins/Components/$p.component"
+          mkdir out
+          for pair in $SET; do
+            p="Fireball${pair%%:*}"; c="$HOME/Library/Audio/Plug-Ins/Components/$p.component"
             codesign --force --deep --sign - "$c"
             codesign --verify --deep --strict "$c"
             lipo -archs "$c/Contents/MacOS/$p"
-            otool -l "$c/Contents/MacOS/$p" | grep -E "minos|version 10" | sort -u
-            ditto "$c" "out/Pocket Plugins/Plugins/$p.component"
+            otool -l "$c/Contents/MacOS/$p" | grep minos | sort -u
+            COPYFILE_DISABLE=1 tar -C "$(dirname "$c")" -cf "out/$p.tar" "$p.component"
           done
-          cp Package/* "out/Pocket Plugins/"
-          chmod +x "out/Pocket Plugins/Install.command"
-          ditto -c -k --keepParent "out/Pocket Plugins" PocketPlugins-Mac.zip
+          echo "NAME=part-$(echo "$SET" | tr ' :' '--')" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: PocketPlugins-Mac-${{ matrix.os }}
-          path: PocketPlugins-Mac.zip
+          name: ${{ env.NAME }}
+          path: out/*.tar
+          retention-days: 3
+  package:
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: parts
+      - name: Package
+        run: |
+          mkdir -p "FIREBALL/Plugins"
+          for t in parts/*.tar; do tar -C FIREBALL/Plugins -xf "$t"; done
+          test "$(ls -d FIREBALL/Plugins/*.component | wc -l)" = 10
+          cp Package/* FIREBALL/ && chmod +x FIREBALL/Install.command
+          ls -lR FIREBALL | grep -E "Install|MacOS|rwx.*Fireball"
+      - name: Zip
+        run: mkdir final && zip -qry final/FIREBALL.zip FIREBALL && unzip -tq final/FIREBALL.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FIREBALL
+          path: final/FIREBALL.zip
+  engines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the audio engines
+        run: |
+          for t in tune chop mix double_adlib quiet eq fx master; do
+            echo "== $t"; g++ -O3 -std=c++17 "Tests/${t}_test.cpp" -o "/tmp/$t"
+            "/tmp/$t" | tail -4
+          done

@@ -16,29 +16,29 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     return l;
 }
 
-PocketMix::PocketMix()
+FireballMix::FireballMix()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo())
                                        .withInput ("Beat", juce::AudioChannelSet::stereo(), false)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo())),
-      params (*this, nullptr, "PocketMix", layout())
+      params (*this, nullptr, "FireballMix", layout())
 {
     auto g = [this] (const char* id) { return params.getRawParameterValue (id); };
     pCrisp = g ("crisp"); pSoften = g ("soften"); pSteady = g ("steady"); pSpace = g ("space"); pBlend = g ("blend"); pPlace = g ("place");
 }
 
-pm::Settings PocketMix::settings() const
+pm::Settings FireballMix::settings() const
 {
     return { *pCrisp * 0.01f, *pSoften * 0.01f, *pSteady * 0.01f, *pSpace * 0.01f, *pBlend * 0.01f, *pPlace };
 }
 
-void PocketMix::prepareToPlay (double sr, int block)
+void FireballMix::prepareToPlay (double sr, int block)
 {
     engine.prepare (sr);
     beat.assign ((size_t) juce::jmax (64, block), 0.0f);
     setLatencySamples (pm::Engine::latencyFor (sr));
 }
 
-bool PocketMix::isBusesLayoutSupported (const BusesLayout& l) const
+bool FireballMix::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
     const auto in = l.getMainInputChannelSet(), out = l.getMainOutputChannelSet();
@@ -48,10 +48,10 @@ bool PocketMix::isBusesLayoutSupported (const BusesLayout& l) const
     return side.isDisabled() || side == mono || side == stereo;
 }
 
-void PocketMix::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)         { run (b, false); }
-void PocketMix::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&) { run (b, true); }
+void FireballMix::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)         { run (b, false); }
+void FireballMix::processBlockBypassed (juce::AudioBuffer<float>& b, juce::MidiBuffer&) { run (b, true); }
 
-void PocketMix::run (juce::AudioBuffer<float>& b, bool bypassed)
+void FireballMix::run (juce::AudioBuffer<float>& b, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
     if (beat.empty()) return;
@@ -80,14 +80,14 @@ void PocketMix::run (juce::AudioBuffer<float>& b, bool bypassed)
     }
 }
 
-void PocketMix::getStateInformation (juce::MemoryBlock& m)
+void FireballMix::getStateInformation (juce::MemoryBlock& m)
 {
     if (auto xml = params.copyState().createXml()) copyXmlToBinary (*xml, m);
 }
-void PocketMix::setStateInformation (const void* d, int n)
+void FireballMix::setStateInformation (const void* d, int n)
 {
     if (auto xml = getXmlFromBinary (d, n))
         if (xml->hasTagName (params.state.getType())) params.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PocketMix(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new FireballMix(); }

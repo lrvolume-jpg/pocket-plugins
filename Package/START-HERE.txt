@@ -1,21 +1,27 @@
-INSTALL
+FIREBALL - INSTALL
 
-1. Right-click Install.command, choose Open, then Open again.
-2. When it says Done, quit and reopen Logic.
-3. On a track, click an empty Audio FX slot: Audio Units > Pocket Audio.
+1. Quit Logic.
+2. Right-click Install.command, choose Open, then Open again.
+3. When it says Done, open Logic.
+4. On a track, click an empty Audio FX slot: Audio Units > FIREBALL.
 
-ORDER IN LOGIC
+GENRE MENU
 
-Lead vocal track
-  1. PocketTune     set key and scale, press Modern, set Polish to 0
-  2. PocketMix      Side Chain: the beat. Press Radio
-  3. PocketDouble   add as Mono > Stereo on a mono track. Press Wide
+Choose Rap, Pop or Drum & bass at the top of each plugin. It sets all the knobs.
+Your key, timing and side chain stay as they are.
 
-Ad-lib track
-  1. PocketTune     same key and scale. Tighten, Polish and Echo at 0
-  2. PocketAdlib    add as Mono > Stereo. Side Chain: the lead vocal. Press Behind
+EASY CHAIN (start here)
 
-Stereo Out
-  1. PocketMaster   last of all. Press Listen, play the hook for 20 seconds
+Lead vocal       1. Tune   2. Mix (Side Chain: the beat)   3. Double   4. Delay or Verb
+Ad-libs          1. Tune   2. Adlib (Side Chain: the lead vocal)
+Beat             EQ, press Beat
+Stereo Out       Master, last of all. Press Listen, play the loudest part for 20 seconds
 
+FULL CONTROL CHAIN
 
+Lead vocal       1. Tune   2. EQ   3. DeEss   4. Comp   5. Double   6. Delay   7. Verb
+
+Use Mix OR the trio EQ + DeEss + Comp. Mix already does all three jobs.
+On a mono track, add Double, Adlib, Delay and Verb as Mono > Stereo.
+
+TIGHTEN in Tune is off at first. It only helps if the beat follows Logic's tempo exactly.

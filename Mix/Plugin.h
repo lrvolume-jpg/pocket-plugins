@@ -2,10 +2,10 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
 
-class PocketMix : public juce::AudioProcessor
+class FireballMix : public juce::AudioProcessor
 {
 public:
-    PocketMix();
+    FireballMix();
 
     void prepareToPlay (double, int) override;
     void releaseResources() override {}
@@ -16,7 +16,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "PocketMix"; }
+    const juce::String getName() const override { return "FireballMix"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 3.0; }

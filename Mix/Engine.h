@@ -1,5 +1,5 @@
 #pragma once
-// PocketMix audio engine. Plain C++, no framework, so it can be tested alone.
+// FireballMix audio engine. Plain C++, no framework, so it can be tested alone.
 #include "../Common/Dsp.h"
 
 namespace pm

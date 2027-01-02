@@ -1,5 +1,5 @@
 #pragma once
-// PocketTune audio engine. Plain C++, no framework, so it can be tested alone.
+// FireballTune audio engine. Plain C++, no framework, so it can be tested alone.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -123,7 +123,7 @@ public:
         // Start well past zero so reads never touch negative positions.
         now = size; detPos = 0; rawF[0] = rawF[1] = 0;
         latency = 0; polishNow = -1; echoPos = 0; compEnv = 0;
-        envFast = envPeak = 0; std::fill (envHist.begin(), envHist.end(), 0.0f); envIdx = 0; lastOnset = 0; lastGrid = -1e18;
+        envFast = envPeak = envGap = 0; wasSounding = false; quietSince = gapStart = gapEnd = 0; std::fill (envHist.begin(), envHist.end(), 0.0f); envIdx = 0; lastOnset = 0; lastGrid = -1e18;
         ratio = 1; corr = 0; wasVoiced = false; note = -1000; ctl = 0; fade = 0; period = 0;
     }
 
@@ -314,7 +314,7 @@ private:
     // ---- Timing: find syllable starts, glide the delay so they land on the grid ----
     struct Ramp { double t0, t1, d0, d1; };
     std::array<Ramp, 8> ramps {}; int rampCount = 0; double base = 0, delayNow = 0, lastShift = 0, lastGrid = -1e18;
-    int latency = 0; float envFast = 0, envPeak = 0; std::array<float, 32> envHist {}; int envIdx = 0; int64_t lastOnset = 0;
+    int latency = 0; float envFast = 0, envPeak = 0, envGap = 0; bool wasSounding = false; int64_t quietSince = 0, gapStart = 0, gapEnd = 0; std::array<float, 32> envHist {}; int envIdx = 0; int64_t lastOnset = 0;
 
     double targetDelay()
     {
@@ -334,6 +334,12 @@ private:
         envFast = a > envFast ? envFast + (a - envFast) * (float) (1 - std::exp (-1.0 / (0.0015 * sr)))
                               : envFast * (float) std::exp (-1.0 / (0.012 * sr));
         envPeak = std::max (envFast, envPeak * (float) (1 - 1 / (8 * sr))); // adapts to how loud the take was recorded
+        // Remember the silence before each word: that is the only place where time may be added or removed.
+        envGap = std::max (a, envGap * (float) (1 - 1 / (0.004 * sr)));
+        const bool sounding = envGap > std::max (0.0003f, 0.02f * envPeak);
+        if (sounding && ! wasSounding) { gapStart = quietSince; gapEnd = now - (int64_t) (0.001 * sr); }
+        if (! sounding && wasSounding && now - gapEnd > (int64_t) (0.012 * sr)) quietSince = now; // a tick inside a pause doesn't end it
+        wasSounding = sounding;
         const int step = std::max (1, (int) (sr * 0.002));
         if (now % step != 0) return;
         float low = 1e9f; for (int k = 4; k < 32; ++k) low = std::min (low, envHist[(size_t) ((envIdx - k + 64) % 32)]);
@@ -353,10 +359,16 @@ private:
         else if (std::abs (shift) > maxShift) shift = 0;                   // too far off to be a mistake
         else { shift *= s.tighten; lastGrid = line; }
 
-        const double d1 = base + shift;
-        const double t0 = rampCount > 0 ? ramps[(size_t) rampCount - 1].t1 + 0.012 * sr : (double) now;
-        const double t1 = (double) onset + d1 - 0.008 * sr;
         const double d0 = rampCount > 0 ? ramps[(size_t) rampCount - 1].d1 : delayNow;
+        // No pause before this syllable means it belongs to the word before it, so they move together.
+        if (onset - gapEnd > (int64_t) (0.04 * sr) || gapEnd - gapStart < (int64_t) (0.015 * sr)) { lastShift = d0 - base; return; }
+        double d1 = base + shift;
+        d1 = std::max (d1, d0 - std::max (0.0, (double) (gapEnd - gapStart) - 0.012 * sr)); // never skip more than the pause
+        const double ready = std::max ((double) now, (double) gapStart + d0);                // wait until the last word has been heard
+        d1 = std::max (d1, ready + 0.012 * sr - (double) gapEnd + 0.006 * sr);
+        if (d1 > base + maxShift) { lastShift = d0 - base; return; }
+        shift = d1 - base;
+        const double t0 = ready, t1 = (double) gapEnd + d1 - 0.006 * sr;
         if (rampCount >= 8 || t1 < t0 + 0.010 * sr) return;
         ramps[(size_t) rampCount++] = { t0, t1, d0, d1 };
         lastShift = shift;

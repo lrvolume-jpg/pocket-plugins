@@ -1,5 +1,5 @@
 #pragma once
-// PocketAdlib audio engine. Shapes an ad-lib track so it sits around the lead vocal.
+// FireballAdlib audio engine. Shapes an ad-lib track so it sits around the lead vocal.
 #include "../Common/Dsp.h"
 
 namespace pa

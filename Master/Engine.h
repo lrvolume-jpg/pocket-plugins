@@ -1,5 +1,5 @@
 #pragma once
-// PocketMaster audio engine: learns level and balance from the loudest part, then finishes the whole song with fixed settings.
+// FireballMaster audio engine: learns level and balance from the loudest part, then finishes the whole song with fixed settings.
 #include "../Common/Dsp.h"
 
 namespace pf

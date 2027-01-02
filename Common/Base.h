@@ -1,13 +1,13 @@
 #pragma once
-// Plumbing shared by PocketDouble, PocketAdlib and PocketMaster: channels, side chain, saving settings.
+// Plumbing shared by FireballDouble, FireballAdlib and FireballMaster: channels, side chain, saving settings.
 #include <juce_audio_utils/juce_audio_utils.h>
 
-struct PocketBase : juce::AudioProcessor
+struct FireBase : juce::AudioProcessor
 {
     using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
     juce::AudioProcessorValueTreeState params;
 
-    PocketBase (const char* title, const char* sideName, Layout l)
+    FireBase (const char* title, const char* sideName, Layout l)
         : AudioProcessor (buses (sideName)), params (*this, nullptr, title, std::move (l)), name (title) {}
 
     // io holds the finished channels; side is null when no side chain is picked.

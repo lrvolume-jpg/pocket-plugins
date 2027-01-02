@@ -6,7 +6,7 @@ struct Head : juce::AudioPlayHead { double ppq = 0; juce::Optional<PositionInfo>
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui; std::unique_ptr<juce::AudioProcessor> p (createPluginFilter()); Head h; p->setPlayHead (&h); const auto name = p->getName();
-    std::unique_ptr<juce::AudioProcessorEditor> e (p->createEditorAndMakeActive()); bool ok = true; const bool master = name == "PocketMaster"; const bool hasSide = p->getBusCount (true) > 1;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p->createEditorAndMakeActive()); bool ok = true; const bool master = name == "FireballMaster"; const bool hasSide = p->getBusCount (true) > 1;
     auto shot = [&] (juce::String file) { auto img = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f); auto f = juce::File::getCurrentWorkingDirectory().getChildFile (file); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (img, o); };
     for (auto lay : { std::array { 1, 0, 1 }, { 2, 0, 2 }, { 1, 0, 2 }, { 1, 1, 1 }, { 2, 2, 2 }, { 1, 1, 2 }, { 1, 2, 2 } })
     {

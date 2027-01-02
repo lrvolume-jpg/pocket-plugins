@@ -2,11 +2,11 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
 
-class PocketTune : public juce::AudioProcessor, private juce::AsyncUpdater
+class FireballTune : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
-    PocketTune();
-    ~PocketTune() override { cancelPendingUpdate(); }
+    FireballTune();
+    ~FireballTune() override { cancelPendingUpdate(); }
 
     void prepareToPlay (double, int) override;
     void releaseResources() override {}
@@ -17,7 +17,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "PocketTune"; }
+    const juce::String getName() const override { return "FireballTune"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 3.0; }
